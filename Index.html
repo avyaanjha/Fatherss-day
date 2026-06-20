@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Father's Day — To a Living Legend</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Playfair Display"', 'serif'],
+                        body: ['"DM Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #08080f;
+            --cyan: #00d4ff;
+            --orange: #ff6b35;
+            --gold: #ffd700;
+            --text: #f0ece4;
+            --text-muted: rgba(240, 236, 228, 0.42);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --glass-shine: rgba(255, 255, 255, 0.12);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'DM Mono', monospace;
+            color: var(--text);
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(13, 27, 42, 0.8) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(26, 10, 46, 0.6) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 100%, rgba(10, 22, 40, 0.5) 0%, transparent 60%),
+                var(--bg);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Vignette */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.55) 100%);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Film grain */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: -50%;
+            width: 200%;
+            height: 200%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+            opacity: 0.032;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        #canvas-container canvas {
+            display: block;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .overlay {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem 1.5rem;
+        }
+
+        /* ---- Glass Card ---- */
+        .glass-card {
+            position: relative;
+            background: var(--glass);
+            backdrop-filter: blur(28px) saturate(1.3);
+            -webkit-backdrop-filter: blur(28px) saturate(1.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            padding: 3.2rem 2.8rem 2.8rem;
+            max-width: 540px;
+            width: 100%;
+            text-align: center;
+            box-shadow:
+                0 8px 32px rgba(0,0,0,0.35),
+                inset 0 1px 0 rgba(255,255,255,0.04);
+            transition: max-height 0.6s ease;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 12%;
+            right: 12%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--glass-shine), transparent);
+            border-radius: 1px;
+        }
+
+        /* ---- Top badge ---- */
+        .top-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.62rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--cyan);
+            background: rgba(0, 212, 255, 0.06);
+            border: 1px solid rgba(0, 212, 255, 0.12);
+            border-radius: 100px;
+            padding: 0.4rem 1.2rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .top-badge .dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--cyan);
+            animation: pulse-dot 2.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* ---- Typography ---- */
+        .headline {
+            font-family: 'Playfair Display', serif;
+            font-weight: 900;
+            font-size: 2.35rem;
+            line-height: 1.18;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--orange) 40%, var(--cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.6rem;
+        }
+
+        .headline em {
+            font-weight: 400;
+            font-size: 0.78em;
+            display: inline-block;
+        }
+
+        .subtitle {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 2.2rem;
+            letter-spacing: 0.03em;
+        }
+
+        /* ---- Button ---- */
+        .open-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: linear-gradient(135deg, var(--cyan), var(--orange));
+            color: #08080f;
+            font-family: 'DM Mono', monospace;
+            font-weight: 400;
+            font-size: 0.78rem;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+            padding: 0.9rem 2.4rem;
+            border: none;
+            border-radius: 100px;
+            cursor: pointer;
+            transition: letter-spacing 0.35s ease, box-shadow 0.35s ease, transform 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .open-btn:hover {
+            letter-spacing: 0.2em;
+            transform: translateY(-1px);
+            box-shadow:
+                0 0 24px rgba(0, 212, 255, 0.28),
+                0 0 48px rgba(255, 107, 53, 0.12);
+        }
+
+        .open-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .open-btn::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%);
+            transform: translateX(-160%);
+            transition: transform 0.65s ease;
+        }
+
+        .open-btn:hover::after {
+            transform: translateX(160%);
+        }
+
+        .open-btn svg {
+            animation: nudge 2.2s ease-in-out infinite;
+        }
+
+        @keyframes nudge {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(4px); }
+        }
+
+        /* ---- Message ---- */
+        .message-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 1.2s cubic-bezier(0.4, 0, 0.15, 1);
+        }
+
+        .message-content.open {
+            max-height: 1200px;
+        }
+
+        .message-para {
+            font-family: 'Playfair Display', serif;
+            font-weight: 400;
+            font-size: 1.04rem;
+            line-height: 1.95;
+            color: rgba(240, 236, 228, 0.88);
+            margin-top: 1.45rem;
+            text-align: left;
+            text-indent: 0;
+        }
+
+        .message-para:first-of-type {
+            margin-top: 1.6rem;
+            padding-top: 1.6rem;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .message-para strong {
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold), var(--orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .message-para em {
+            color: var(--cyan);
+            font-style: italic;
+            -webkit-text-fill-color: initial;
+        }
+
+        /* ---- Quote callout ---- */
+        .quote-callout {
+            position: relative;
+            margin: 2rem 0 1.2rem;
+            padding: 1.4rem 1.6rem 1.4rem 1.8rem;
+            background: rgba(255, 215, 0, 0.025);
+            border-left: 2.5px solid var(--gold);
+            border-radius: 0 14px 14px 0;
+            text-align: left;
+        }
+
+        .quote-callout p {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 1.02rem;
+            line-height: 1.85;
+            color: rgba(240, 236, 228, 0.82);
+        }
+
+        .quote-callout .attribution {
+            display: block;
+            font-family: 'DM Mono', monospace;
+            font-style: normal;
+            font-size: 0.65rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-top: 0.8rem;
+        }
+
+        /* ---- Divider & Sig ---- */
+        .divider-line {
+            width: 42px;
+            height: 2px;
+            background: linear-gradient(90deg, var(--cyan), var(--gold));
+            margin: 2rem auto;
+            border-radius: 2px;
+        }
+
+        .signature-block {
+            text-align: center;
+        }
+
+        .signature-block .sig-main {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 400;
+            font-size: 1.15rem;
+            color: var(--text);
+            margin-bottom: 0.4rem;
+        }
+
+        .signature-block .sig-sub {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        /* ---- Footer note ---- */
+        .footer-note {
+            margin-top: 2.4rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid var(--glass-border);
+            font-family: 'DM Mono', monospace;
+            font-size: 0.58rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: rgba(240, 236, 228, 0.2);
+            text-align: center;
+        }
+
+        /* ---- Responsive ---- */
+        @media (max-width: 640px) {
+            .headline { font-size: 1.55rem; }
+            .headline em { font-size: 0.88em; }
+            .glass-card { padding: 2.2rem 1.5rem 2rem; border-radius: 22px; }
+            .subtitle { font-size: 0.85rem; margin-bottom: 1.8rem; }
+            .message-para { font-size: 0.92rem; line-height: 1.9; }
+            .quote-callout { padding: 1.1rem 1.2rem 1.1rem 1.4rem; }
+            .quote-callout p { font-size: 0.92rem; }
+            .open-btn { font-size: 0.72rem; padding: 0.8rem 1.8rem; }
+            .overlay { padding: 1.8rem 1rem; }
+            .top-badge { font-size: 0.56rem; margin-bottom: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Three.js mount point -->
+    <div id="canvas-container"></div>
+
+    <!-- Confetti overlay -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Foreground card -->
+    <div class="overlay">
+        <div class="glass-card" id="card">
+
+            <div class="top-badge" id="badge">
+                <span class="dot"></span>
+                <span>A message from the heart</span>
+            </div>
+
+            <h1 class="headline" id="headline">
+                Happy Father's Day<br><em>to a Living Legend.</em>
+            </h1>
+
+            <p class="subtitle" id="subtitle">With love, always</p>
+
+            <button class="open-btn" id="open-btn" aria-label="Open greeting">
+                <span>Click to Open</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+            </button>
+
+            <div class="message-content" id="message">
+
+                <!-- Paragraph 1 -->
+                <p class="message-para" id="para1">
+                    Dad, I've been thinking about all the ways you've shaped my life,
+                    and honestly — I don't say it enough. <strong>Thank you</strong>.
+                    Not just for the big things, but for every single small moment
+                    that you probably don't even remember. The early morning drives
+                    to practice. The way you'd stay up late just to help me finish
+                    a project. The quiet strength you carried when times were tough,
+                    so I never had to worry.
+                </p>
+
+                <!-- Paragraph 2 -->
+                <p class="message-para" id="para2">
+                    You taught me that <strong>real strength isn't loud</strong> — it's
+                    showing up, day after day, without asking for applause.
+                    You showed me what integrity looks like, what patience feels like,
+                    and what it means to put family above everything else.
+                    I see your influence in the way I approach challenges, in the way
+                    I treat people, and in the way I try to do the right thing —
+                    even when nobody's watching.
+                </p>
+
+                <!-- Quote callout -->
+                <div class="quote-callout" id="quote-block">
+                    <p>
+                        "Any man can be a father, but it takes someone special
+                        to be a dad."
+                    </p>
+                    <span class="attribution">— Anne Geddes</span>
+                </div>
+
+                <!-- Paragraph 3 -->
+                <p class="message-para" id="para3">
+                    I know I don't always express it well — life gets busy, and
+                    sometimes the words feel too small for what you mean to me.
+                    But I need you to know: <em>every sacrifice you made, every
+                    lesson you taught, every laugh we shared</em> — it all matters.
+                    More than you'll ever realize. You didn't just raise me;
+                    you gave me a foundation I stand on every single day.
+                </p>
+
+                <!-- Paragraph 4 -->
+                <p class="message-para" id="para4">
+                    So here's my promise to you: I'll carry forward everything
+                    you've given me — the values, the work ethic, the love —
+                    and I'll make you proud. Not because I have to, but because
+                    <strong>you've inspired me to be someone worth being</strong>.
+                    Today is your day, but honestly, you deserve to be celebrated
+                    every single day of the year.
+                </p>
+
+                <!-- Divider -->
+                <div class="divider-line" id="divider"></div>
+
+                <!-- Signature -->
+                <div class="signature-block" id="signature">
+                    <p class="sig-main">With all my love, today and always.</p>
+                    <p class="sig-sub">— Your kid, forever grateful</p>
+                </div>
+
+                <!-- Footer -->
+                <div class="footer-note" id="footer-note">
+                    Happy Father's Day 2025 &middot; Made with love
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!--  JAVASCRIPT                                                  -->
+    <!-- ============================================================ -->
+    <script>
+    (function () {
+        "use strict";
+
+        /* -------------------------------------------------------- */
+        /*  THREE.JS  — SCENE, CAMERA, RENDERER                     */
+        /* -------------------------------------------------------- */
+
+        const container = document.getElementById("canvas-container");
+
+        const scene  = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(
+            60, window.innerWidth / window.innerHeight, 0.1, 100
+        );
+        camera.position.z = 5;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x000000, 0);
+        container.appendChild(renderer.domElement);
+
+        /* -------------------------------------------------------- */
+        /*  MOUSE / TOUCH TRACKING                                  */
+        /* -------------------------------------------------------- */
+
+        const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+        window.addEventListener("mousemove", function (e) {
+            mouse.tx =  (e.clientX / window.innerWidth)  * 2 - 1;
+            mouse.ty = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+        window.addEventListener("touchmove", function (e) {
+            if (e.touches.length) {
+                mouse.tx =  (e.touches[0].clientX / window.innerWidth)  * 2 - 1;
+                mouse.ty = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+            }
+        }, { passive: true });
+
+        /* -------------------------------------------------------- */
+        /*  LOW-POLY HEART                                          */
+        /* -------------------------------------------------------- */
+
+        function makeHeartShape() {
+            var s = new THREE.Shape();
+            s.moveTo( 0.25,  0.25);
+            s.bezierCurveTo( 0.25,  0.25,  0.20,  0,  0,  0);
+            s.bezierCurveTo(-0.30,  0, -0.30,  0.35, -0.30,  0.35);
+            s.bezierCurveTo(-0.30,  0.55, -0.15,  0.77,  0.25,  0.95);
+            s.bezierCurveTo( 0.60,  0.77,  0.80,  0.55,  0.80,  0.35);
+            s.bezierCurveTo( 0.80,  0.35,  0.80,  0,  0.50,  0);
+            s.bezierCurveTo( 0.35,  0,  0.25,  0.25,  0.25,  0.25);
+            return s;
+        }
+
+        var heartGeo = new THREE.ExtrudeGeometry(makeHeartShape(), {
+            depth:          0.35,
+            bevelEnabled:   true,
+            bevelSegments:  2,
+            steps:          1,
+            bevelSize:      0.06,
+            bevelThickness: 0.06,
+            curveSegments:  5
+        });
+        heartGeo.center();
+
+        /* ---- custom colour-shifting shader ---- */
+
+        var heartMat = new THREE.ShaderMaterial({
+            transparent: true,
+            side: THREE.DoubleSide,
+            uniforms: { uTime: { value: 0 } },
+
+            vertexShader: [
+                "varying vec3 vNormal;",
+                "varying vec3 vWorldPos;",
+                "void main() {",
+                "    vNormal   = normalize(normalMatrix * normal);",
+                "    vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;",
+                "    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
+                "}"
+            ].join("\n"),
+
+            fragmentShader: [
+                "uniform float uTime;",
+                "varying vec3  vNormal;",
+                "varying vec3  vWorldPos;",
+
+                "void main() {",
+                "    vec3 cyan   = vec3(0.0, 0.83, 1.0);",
+                "    vec3 orange = vec3(1.0, 0.42, 0.21);",
+                "    vec3 gold   = vec3(1.0, 0.84, 0.0);",
+
+                "    float t = sin(uTime * 0.4) * 0.5 + 0.5;",
+                "    float h = clamp((vWorldPos.y + 0.7) * 0.7, 0.0, 1.0);",
+
+                "    vec3 c1 = mix(cyan,  orange, t);",
+                "    vec3 c2 = mix(orange, gold,   t);",
+                "    vec3 base = mix(c1, c2, h);",
+
+                "    vec3 L1 = normalize(vec3( 1.0, 2.0, 3.0));",
+                "    vec3 L2 = normalize(vec3(-1.5, 0.5,-1.0));",
+                "    float diff = max(dot(vNormal, L1), 0.0) * 0.6",
+                "              +  max(dot(vNormal, L2), 0.0) * 0.25;",
+                "    vec3 ambient = base * 0.35;",
+
+                "    vec3 V   = normalize(cameraPosition - vWorldPos);",
+                "    float rim = pow(1.0 - max(dot(V, vNormal), 0.0), 3.0);",
+                "    vec3 rimC = mix(cyan, gold, t) * rim * 0.45;",
+
+                "    gl_FragColor = vec4(ambient + base * diff + rimC, 0.9);",
+                "}"
+            ].join("\n")
+        });
+
+        var heart = new THREE.Mesh(heartGeo, heartMat);
+        heart.scale.set(2.4, 2.4, 2.4);
+        scene.add(heart);
+
+        /* ---- wireframe overlay ---- */
+
+        var wireMat = new THREE.MeshBasicMaterial({
+            color: 0x00d4ff, wireframe: true, transparent: true, opacity: 0.07
+        });
+        var heartWire = new THREE.Mesh(heartGeo, wireMat);
+        heartWire.scale.set(2.412, 2.412, 2.412);
+        scene.add(heartWire);
+
+        /* -------------------------------------------------------- */
+        /*  ORBITING SHAPES                                         */
+        /* -------------------------------------------------------- */
+
+        var orbitals = [];
+        var orbGeos  = [
+            new THREE.IcosahedronGeometry(0.10, 0),
+            new THREE.OctahedronGeometry(0.09, 0),
+            new THREE.TetrahedronGeometry(0.08, 0)
+        ];
+        var orbColors = [0x00d4ff, 0xffd700, 0xff6b35];
+
+        for (var i = 0; i < 10; i++) {
+            var g = orbGeos[i % orbGeos.length];
+            var m = new THREE.MeshBasicMaterial({
+                color: orbColors[i % orbColors.length],
+                wireframe: true, transparent: true, opacity: 0.18 + Math.random() * 0.12
+            });
+            var mesh = new THREE.Mesh(g, m);
+            mesh.userData = {
+                r:       2.4 + Math.random() * 1.8,
+                speed:   0.08 + Math.random() * 0.26,
+                offset:  Math.random() * Math.PI * 2,
+                yOff:    (Math.random() - 0.5) * 2.4,
+                rotSpd:  (Math.random() - 0.5) * 0.04
+            };
+            scene.add(mesh);
+            orbitals.push(mesh);
+        }
+
+        /* -------------------------------------------------------- */
+        /*  AMBIENT PARTICLES                                       */
+        /* -------------------------------------------------------- */
+
+        var PCOUNT = 340;
+        var pGeo   = new THREE.BufferGeometry();
+        var pPos   = new Float32Array(PCOUNT * 3);
+        var pSizes = new Float32Array(PCOUNT);
+        var pCols  = new Float32Array(PCOUNT * 3);
+
+        for (var i = 0; i < PCOUNT; i++) {
+            pPos[i * 3]     = (Math.random() - 0.5) * 22;
+            pPos[i * 3 + 1] = (Math.random() - 0.5) * 22;
+            pPos[i * 3 + 2] = (Math.random() - 0.5) * 22;
+            pSizes[i]        = Math.random() * 2.8 + 0.4;
+
+            var isCyan = Math.random() > 0.4;
+            pCols[i * 3]     = isCyan ? 0.0 : 1.0;
+            pCols[i * 3 + 1] = isCyan ? 0.83 : 0.84;
+            pCols[i * 3 + 2] = isCyan ? 1.0 : 0.0;
+        }
+
+        pGeo.setAttribute("position", new THREE.BufferAttribute(pPos,   3));
+        pGeo.setAttribute("aSize",    new THREE.BufferAttribute(pSizes, 1));
+        pGeo.setAttribute("aColor",   new THREE.BufferAttribute(pCols,  3));
+
+        var pMat = new THREE.ShaderMaterial({
+            transparent: true, depthWrite: false,
+            blending: THREE.AdditiveBlending,
+
+            vertexShader: [
+                "attribute float aSize;",
+                "attribute vec3  aColor;",
+                "varying   vec3  vColor;",
+                "varying   float vAlpha;",
+                "void main() {",
+                "    vColor = aColor;",
+                "    vec4 mv = modelViewMatrix * vec4(position, 1.0);",
+                "    gl_PointSize = aSize * (260.0 / -mv.z);",
+                "    gl_Position  = projectionMatrix * mv;",
+                "    vAlpha = smoothstep(22.0, 4.0, length(mv.xyz)) * 0.5;",
+                "}"
+            ].join("\n"),
+
+            fragmentShader: [
+                "varying vec3  vColor;",
+                "varying float vAlpha;",
+                "void main() {",
+                "    float d = length(gl_PointCoord - 0.5);",
+                "    if (d > 0.5) discard;",
+                "    float a = smoothstep(0.5, 0.05, d) * vAlpha;",
+                "    gl_FragColor = vec4(vColor, a);",
+                "}"
+            ].join("\n")
+        });
+
+        var pts = new THREE.Points(pGeo, pMat);
+        scene.add(pts);
+
+        /* -------------------------------------------------------- */
+        /*  RENDER LOOP                                             */
+        /* -------------------------------------------------------- */
+
+        var clock    = new THREE.Clock();
+        var isOpened = false;
+        var boost    = 0;
+
+        (function loop() {
+            requestAnimationFrame(loop);
+            var t = clock.getElapsedTime();
+
+            mouse.x += (mouse.tx - mouse.x) * 0.05;
+            mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+            heartMat.uniforms.uTime.value = t;
+
+            heart.rotation.x += (mouse.y * 0.3 - heart.rotation.x) * 0.04;
+            heart.rotation.y += (t * 0.25 + mouse.x * 0.3 - heart.rotation.y) * 0.04;
+            heartWire.rotation.copy(heart.rotation);
+
+            var float = Math.sin(t * 0.8) * 0.13;
+            heart.position.y     = float;
+            heartWire.position.y = float;
+
+            boost += ((isOpened ? 1 : 0) - boost) * 0.04;
+            var s = 2.4 + boost * 0.6 + Math.sin(t * 1.2) * 0.04;
+            heart.scale.set(s, s, s);
+            heartWire.scale.set(s + 0.012, s + 0.012, s + 0.012);
+
+            for (var i = 0; i < orbitals.length; i++) {
+                var o = orbitals[i], d = o.userData;
+                o.position.x = Math.cos(t * d.speed + d.offset) * d.r;
+                o.position.z = Math.sin(t * d.speed + d.offset) * d.r;
+                o.position.y = d.yOff + Math.sin(t * d.speed * 0.7) * 0.45;
+                o.rotation.x += d.rotSpd;
+                o.rotation.y += d.rotSpd * 1.4;
+            }
+
+            var arr = pGeo.attributes.position.array;
+            for (var j = 0; j < PCOUNT; j++) {
+                arr[j * 3 + 1] += Math.sin(t * 0.15 + j) * 0.0014;
+                arr[j * 3]     += Math.cos(t * 0.12 + j * 0.5) * 0.001;
+            }
+            pGeo.attributes.position.needsUpdate = true;
+            pts.rotation.y = t * 0.012;
+
+            renderer.render(scene, camera);
+        })();
+
+        /* -------------------------------------------------------- */
+        /*  RESIZE                                                  */
+        /* -------------------------------------------------------- */
+
+        var confettiCanvas = document.getElementById("confetti-canvas");
+
+        function onResize() {
+            var w = window.innerWidth, h = window.innerHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            confettiCanvas.width  = w;
+            confettiCanvas.height = h;
+        }
+        window.addEventListener("resize", onResize);
+        onResize();
+
+        /* -------------------------------------------------------- */
+        /*  GSAP — CARD ENTRANCE                                    */
+        /* -------------------------------------------------------- */
+
+        var card       = document.getElementById("card");
+        var badge      = document.getElementById("badge");
+        var headline   = document.getElementById("headline");
+        var subtitle   = document.getElementById("subtitle");
+        var openBtn    = document.getElementById("open-btn");
+        var messageEl  = document.getElementById("message");
+        var para1      = document.getElementById("para1");
+        var para2      = document.getElementById("para2");
+        var quoteBlock = document.getElementById("quote-block");
+        var para3      = document.getElementById("para3");
+        var para4      = document.getElementById("para4");
+        var dividerEl  = document.getElementById("divider");
+        var sigEl      = document.getElementById("signature");
+        var footerNote = document.getElementById("footer-note");
+
+        gsap.set([card, badge, headline, subtitle, openBtn], { opacity: 0 });
+        gsap.set(card, { y: 50, scale: 0.94 });
+        gsap.set([badge, headline, subtitle, openBtn], { y: 18 });
+
+        var entrance = gsap.timeline({ delay: 0.35 });
+        entrance
+            .to(card,     { opacity: 1, y: 0, scale: 1, duration: 1.05, ease: "power3.out" })
+            .to(badge,    { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, "-=0.6")
+            .to(headline, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, "-=0.35")
+            .to(subtitle, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, "-=0.3")
+            .to(openBtn,  { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, "-=0.2");
+
+        /* pre-set inner message states */
+        gsap.set([para1, para2, para3, para4],  { opacity: 0, y: 30 });
+        gsap.set(quoteBlock, { opacity: 0, y: 20, scale: 0.96 });
+        gsap.set(sigEl,      { opacity: 0, y: 14 });
+        gsap.set(footerNote, { opacity: 0 });
+
+        /* -------------------------------------------------------- */
+        /*  CLICK TO OPEN                                           */
+        /* -------------------------------------------------------- */
+
+        openBtn.addEventListener("click", function () {
+            if (isOpened) return;
+            isOpened = true;
+
+            var tl = gsap.timeline();
+
+            /* hide button */
+            tl.to(openBtn, {
+                opacity: 0, y: -12, scale: 0.88,
+                duration: 0.35, ease: "power2.in",
+                onComplete: function () { openBtn.style.display = "none"; }
+            });
+
+            /* expand message area */
+            tl.add(function () { messageEl.classList.add("open"); }, "-=0.1");
+
+            /* ---- stagger each paragraph ---- */
+
+            tl.to(para1, {
+                opacity: 1, y: 0, duration: 0.8, ease: "power3.out"
+            }, "+=0.2");
+
+            tl.to(para2, {
+                opacity: 1, y: 0, duration: 0.8, ease: "power3.out"
+            }, "-=0.35");
+
+            tl.to(quoteBlock, {
+                opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power3.out"
+            }, "-=0.3");
+
+            tl.to(para3, {
+                opacity: 1, y: 0, duration: 0.8, ease: "power3.out"
+            }, "-=0.3");
+
+            tl.to(para4, {
+                opacity: 1, y: 0, duration: 0.8, ease: "power3.out"
+            }, "-=0.3");
+
+            /* divider line draws in */
+            tl.fromTo(dividerEl,
+                { width: 0 },
+                { width: 42, duration: 0.6, ease: "power2.out" },
+                "-=0.3"
+            );
+
+            tl.to(sigEl, {
+                opacity: 1, y: 0, duration: 0.55, ease: "power2.out"
+            }, "-=0.2");
+
+            tl.to(footerNote, {
+                opacity: 1, duration: 0.8, ease: "power1.out"
+            }, "-=0.15");
+
+            /* wireframe flash */
+            gsap.to(wireMat, {
+                opacity: 0.45, duration: 0.18, yoyo: true, repeat: 8,
+                ease: "power1.inOut",
+                onComplete: function () {
+                    gsap.to(wireMat, { opacity: 0.07, duration: 1.2 });
+                }
+            });
+
+            /* double burst confetti */
+            launchConfetti();
+            setTimeout(launchConfetti, 420);
+        });
+
+        /* -------------------------------------------------------- */
+        /*  CONFETTI                                                */
+        /* -------------------------------------------------------- */
+
+        var ctx = confettiCanvas.getContext("2d");
+        var CONFETTI_COLORS = [
+            "#00d4ff", "#ff6b35", "#ffd700",
+            "#ff4081", "#7c4dff", "#00e676", "#ffffff"
+        ];
+        var pieces = [];
+
+        function ConfettiPiece(burstCenter) {
+            var cx = burstCenter ? burstCenter.x : window.innerWidth  / 2;
+            var cy = burstCenter ? burstCenter.y : window.innerHeight * 0.42;
+
+            this.x    = cx + (Math.random() - 0.5) * 320;
+            this.y    = cy;
+            this.vx   = (Math.random() - 0.5) * 22;
+            this.vy   = Math.random() * -24 - 4;
+            this.grav  = 0.28 + Math.random() * 0.14;
+            this.rot   = Math.random() * Math.PI * 2;
+            this.rotV  = (Math.random() - 0.5) * 0.4;
+            this.w     = Math.random() * 10 + 3;
+            this.h     = Math.random() * 5 + 2;
+            this.color = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+            this.alpha = 1;
+            this.decay = 0.003 + Math.random() * 0.008;
+        }
+
+        ConfettiPiece.prototype.update = function () {
+            this.x   += this.vx;
+            this.vy  += this.grav;
+            this.y   += this.vy;
+            this.vx  *= 0.99;
+            this.rot += this.rotV;
+            this.alpha -= this.decay;
+        };
+
+        ConfettiPiece.prototype.draw = function (c) {
+            c.save();
+            c.translate(this.x, this.y);
+            c.rotate(this.rot);
+            c.globalAlpha = Math.max(0, this.alpha);
+            c.fillStyle   = this.color;
+            c.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+            c.restore();
+        };
+
+        function launchConfetti() {
+            for (var i = 0; i < 180; i++) pieces.push(new ConfettiPiece());
+            if (!confettiRunning) drawConfetti();
+        }
+
+        var confettiRunning = false;
+
+        function drawConfetti() {
+            confettiRunning = true;
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            for (var i = pieces.length - 1; i >= 0; i--) {
+                pieces[i].update();
+                pieces[i].draw(ctx);
+                if (pieces[i].alpha <= 0 || pieces[i].y > confettiCanvas.height + 40) {
+                    pieces.splice(i, 1);
+                }
+            }
+            if (pieces.length) {
+                requestAnimationFrame(drawConfetti);
+            } else {
+                ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                confettiRunning = false;
+            }
+        }
+
+    })();
+    </script>
+</body>
+  </html>
